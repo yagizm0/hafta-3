@@ -1,10 +1,8 @@
-"""FISHIDA Hafta 3 - Gorev 1: $TEL kaydinin ozeti (BASLANGIC DOSYASI).
-Kullanim: python3 tel_ozet.py tel_ornek.csv
-'# TODO' yazan yerleri siz dolduracaksiniz. Baska yerleri de degistirebilirsiniz."""
+"""FISHIDA Hafta 3 - Gorev 1: $TEL kaydinin ozeti.
+Kullanim: python3 tel_ozet.py tel_ornek.csv"""
 import sys
 import math
 
-# ORNEK alan sirasi. Gercek 21 alanin sirasi yazilim ekibinden alinacak.
 ALANLAR = ['t_s', 'enlem', 'boylam', 'fix', 'uydu', 'hiz_mps', 'heading_deg', 'hedef_yon_deg',
            'hedef_mesafe_m', 'wp', 'bat_V', 'cmd_v', 'cmd_w', 'mod', 'gorev', 'durum',
            'pwm_sol', 'pwm_sag', 'lidar_min_m', 'jetson_C', 'hata']
@@ -18,24 +16,37 @@ def satir_ayristir(satir):
     if not satir.startswith('$TEL,'):
         return None
     parcalar = satir.split(',')[1:]
-    # TODO 1: parca sayisi ALANLAR'in uzunluguna esit degilse None dondurun.
+    # TODO 1
+    if len(parcalar) != len(ALANLAR):
+        return None
     kayit = {}
-    # TODO 2: float() bozuk bir degerde ValueError firlatir. try/except ile yakalayip None dondurun.
-    for ad, deger in zip(ALANLAR, parcalar):
-        kayit[ad] = deger if ad in METIN_ALANLAR else float(deger)
+    # TODO 2
+    try:
+        for ad, deger in zip(ALANLAR, parcalar):
+            kayit[ad] = deger if ad in METIN_ALANLAR else float(deger)
+    except ValueError:
+        return None
     return kayit
 
 
 def haversine_m(lat1, lon1, lat2, lon2):
     """Iki GPS noktasi arasindaki mesafe (m). Acilar derece gelir; math.radians ile cevirin."""
-    # TODO 3: Haversine formulunu yazin (foydeki B1 sorusundaki formul).
-    return 0.0
+    # TODO 3
+    phi1, lam1 = math.radians(lat1), math.radians(lon1)
+    phi2, lam2 = math.radians(lat2), math.radians(lon2)
+    dphi = phi2 - phi1
+    dlam = lam2 - lam1
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return R_DUNYA * c
 
 
 def istatistik(degerler):
     """(en kucuk, en buyuk, ortalama) dondurur."""
     # TODO 4
-    return 0.0, 0.0, 0.0
+    if not degerler:
+        return 0.0, 0.0, 0.0
+    return min(degerler), max(degerler), sum(degerler) / len(degerler)
 
 
 def main(dosya):
@@ -53,11 +64,15 @@ def main(dosya):
         mn, mx, ort = istatistik([k[ad] for k in kayitlar])
         print(f'{ad:<16}{mn:>10.2f}{mx:>10.2f}{ort:>10.2f}')
     yol = 0.0
-    # TODO 5: ardisik iki kaydin konumlari arasindaki Haversine mesafelerini toplayin.
-    #         Ipucu: for a, b in zip(kayitlar, kayitlar[1:]):
+    # TODO 5
+    for a, b in zip(kayitlar, kayitlar[1:]):
+        yol += haversine_m(a['enlem'], a['boylam'], b['enlem'], b['boylam'])
     sure = kayitlar[-1]['t_s'] - kayitlar[0]['t_s']
     print(f'Toplam yol: {yol:.1f} m   sure: {sure:.0f} s')
-    # TODO 6: hiz_mps ortalamasi x sure degerini hesaplayip 'Toplam yol' ile karsilastiran bir satir yazdirin.
+    # TODO 6
+    _, _, hiz_ort = istatistik([k['hiz_mps'] for k in kayitlar])
+    hiz_yol = hiz_ort * sure
+    print(f'Ortalama hiz x sure: {hiz_yol:.1f} m   fark: {yol - hiz_yol:+.1f} m')
 
 
 if __name__ == '__main__':
