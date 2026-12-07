@@ -1,6 +1,5 @@
-"""Gorev 3a (BASLANGIC): kaplumbagaya geri beslemesiz kare cizdiren yayinci dugum.
-Bu dosyayi ros2_ws/src/fishida_egitim/fishida_egitim/ icine kopyalayin.
-'# TODO' yerlerini doldurun."""
+"""Gorev 3a: kaplumbagaya geri beslemesiz kare cizdiren yayinci dugum.
+Bu dosyayi ros2_ws/src/fishida_egitim/fishida_egitim/ icine kopyalayin."""
 import math
 
 import rclpy
@@ -15,10 +14,9 @@ class KareSurucu(Node):
         self.declare_parameter('kenar', 2.0)        # turtlesim birimi
         self.declare_parameter('hiz', 1.0)          # birim/s
         self.declare_parameter('donus_hizi', 1.0)   # rad/s
-        # TODO 1: /turtle1/cmd_vel topic'ine Twist yayinlayan bir publisher olusturun (kuyruk 10).
-        self.pub = None
+        self.pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
         self.dt = 0.1                               # 10 Hz
-        # TODO 2: her self.dt saniyede self.adim'i cagiran bir timer olusturun.
+        self.timer = self.create_timer(self.dt, self.adim)
         self.asama = 'ileri'                        # 'ileri' ya da 'don'
         self.gecen = 0.0                            # bu asamada gecen sure (s)
         self.kenar_no = 0                           # biten kenar sayisi
@@ -28,11 +26,27 @@ class KareSurucu(Node):
         hiz = self.get_parameter('hiz').value
         donus_hizi = self.get_parameter('donus_hizi').value
         msg = Twist()
-        # TODO 3: Durum makinesi.
-        #  - 4 kenar bittiyse sifir Twist yayinlayin ve cikin.
-        #  - 'ileri' asamasinda kenar / hiz saniye boyunca msg.linear.x = hiz
-        #  - 'don' asamasinda (pi/2) / donus_hizi saniye boyunca msg.angular.z = donus_hizi
-        #  - asama bitince self.gecen = 0 yapin, asamayi degistirin, donus bitince kenar_no += 1
+        if self.kenar_no >= 4:
+            self.pub.publish(msg)
+            return
+        if self.asama == 'ileri':
+            sure = kenar / hiz
+            if self.gecen < sure - 1e-9:
+                msg.linear.x = hiz
+            else:
+                self.gecen = 0.0
+                self.asama = 'don'
+                msg.angular.z = donus_hizi
+        else:
+            sure = (math.pi / 2) / donus_hizi
+            if self.gecen < sure - 1e-9:
+                msg.angular.z = donus_hizi
+            else:
+                self.gecen = 0.0
+                self.asama = 'ileri'
+                self.kenar_no += 1
+                if self.kenar_no < 4:
+                    msg.linear.x = hiz
         self.pub.publish(msg)
         self.gecen += self.dt
 

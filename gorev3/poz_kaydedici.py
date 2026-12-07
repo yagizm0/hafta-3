@@ -1,4 +1,4 @@
-"""Gorev 3b (BASLANGIC): /turtle1/pose mesajlarini CSV'ye yazan abone dugum.
+"""Gorev 3b: /turtle1/pose mesajlarini CSV'ye yazan abone dugum.
 Bu dosyayi ros2_ws/src/fishida_egitim/fishida_egitim/ icine kopyalayin."""
 import rclpy
 from rclpy.node import Node
@@ -15,16 +15,21 @@ class PozKaydedici(Node):
         self.f.write('t_s,x,y,theta,v,w\n')
         self.t0 = None
         self.n = 0
-        # TODO 1: /turtle1/pose topic'ine abone olun; her mesajda self.geldi cagrilsin.
+        self.sub = self.create_subscription(Pose, '/turtle1/pose', self.geldi, 10)
         self.get_logger().info(f'Kayit dosyasi: {ad}')
 
     def geldi(self, msg):
         t = self.get_clock().now().nanoseconds * 1e-9
         if self.t0 is None:
             self.t0 = t
-        # TODO 2: t - self.t0, msg.x, msg.y, msg.theta, msg.linear_velocity, msg.angular_velocity
-        #         degerlerini virgulle ayirip bir satir olarak self.f'e yazin. self.n'i artirin.
-        #         Her 100 satirda bir self.f.flush() yapin ve log yazin.
+        self.f.write(
+            f'{t - self.t0:.3f},{msg.x:.4f},{msg.y:.4f},{msg.theta:.4f},'
+            f'{msg.linear_velocity:.4f},{msg.angular_velocity:.4f}\n'
+        )
+        self.n += 1
+        if self.n % 100 == 0:
+            self.f.flush()
+            self.get_logger().info(f'{self.n} satir kaydedildi')
 
     def kapat(self):
         self.f.close()
