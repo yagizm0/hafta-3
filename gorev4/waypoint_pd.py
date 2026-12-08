@@ -1,7 +1,5 @@
-"""Gorev 4 (BASLANGIC): turtlesim'de teknenin Gorev 1 PD yasasiyla waypoint takibi.
-Abone: /turtle1/pose   Yayin: /turtle1/cmd_vel (10 Hz)
-Kazanclar ROS parametresi; calisirken degistirilebilir:
-    ros2 param set /waypoint_pd kp 0.1"""
+"""Gorev 4: turtlesim'de teknenin Gorev 1 PD yasasiyla waypoint takibi.
+Abone: /turtle1/pose   Yayin: /turtle1/cmd_vel (10 Hz)"""
 import math
 
 import rclpy
@@ -12,8 +10,8 @@ from turtlesim.msg import Pose
 from fishida_egitim.pd_kontrol import kontrol_adimi
 
 VARSAYILAN = {
-    # TODO 1: 'kp' ve 'kd' anahtarlarini KTR'deki guncel degerlerle buraya ekleyin.
-    #         Bu sozlukteki her anahtar asagida ROS parametresi olarak tanimlaniyor.
+    'kp': 0.07,
+    'kd': 0.08,
     'u_max': 0.8,        # rad/s, KTR
     'v_max': 0.3,        # birim/s (olcek 5 ile ~1,5 m/s'ye denk)
     'olcek': 5.0,        # m / turtlesim birimi
@@ -58,8 +56,10 @@ class WaypointPD(Node):
         if vardi:
             self.get_logger().info(f'WP{self.i + 1} tamam (d = {d_m:.2f} m)')
             self.i += 1
-        # TODO 2: bir Twist mesaji olusturun; linear.x = v, angular.z = w yapin ve yayinlayin.
-        #         Ipucu: degerleri float(...) ile verin.
+        msg = Twist()
+        msg.linear.x = float(v)
+        msg.angular.z = float(w)
+        self.pub.publish(msg)
         self.sayac += 1
         if self.sayac % 10 == 0:   # saniyede bir yaz
             self.get_logger().info(f'WP{self.i + 1}  d={d_m:5.1f} m  e={math.degrees(e):+6.1f} der  w={w:+.2f} rad/s')
